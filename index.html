@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industry Atlas | 全32業界 構造図ポータル</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary-color: #2c3e50;
+            --card-bg: #ffffff;
+            --text-main: #333;
+            
+            /* Category Colors */
+            --cat-infra: #2980b9;   /* インフラ */
+            --cat-manuf: #27ae60;   /* メーカー・第一次産業 */
+            --cat-trade: #e67e22;   /* 商社・小売 */
+            --cat-finance: #8e44ad; /* 金融 */
+            --cat-service: #c0392b; /* サービス・不動産 */
+            --cat-it: #16a085;      /* IT・通信 */
+        }
+
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: var(--text-main);
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            padding: 50px 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 2.2em; letter-spacing: 1px; font-weight: 700; }
+        p.subtitle { opacity: 0.9; margin-top: 10px; font-size: 1.1em; }
+
+        /* Controls (Filter & Search) */
+        .controls {
+            max-width: 1200px;
+            margin: -30px auto 30px;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-btn {
+            border: 1px solid #e1e4e8;
+            background: #f8f9fa;
+            padding: 10px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #555;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover { background: #e9ecef; }
+        .filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .search-box { position: relative; }
+        .search-box input {
+            padding: 12px 20px;
+            border: 1px solid #ddd;
+            border-radius: 30px;
+            width: 280px;
+            outline: none;
+            font-size: 0.95em;
+            transition: box-shadow 0.2s;
+        }
+        .search-box input:focus { box-shadow: 0 0 0 3px rgba(44, 62, 80, 0.1); }
+
+        /* Grid Layout */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto 60px;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            border-top: 5px solid #ccc;
+            height: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+        }
+
+        .card-body { padding: 25px; flex-grow: 1; position: relative; }
+        
+        .card-category {
+            font-size: 0.75em;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 8px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .card-title {
+            font-size: 1.25em;
+            font-weight: 700;
+            margin: 0;
+            color: var(--primary-color);
+            line-height: 1.4;
+        }
+
+        .card-icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 2.5em;
+            opacity: 0.1;
+            transition: opacity 0.2s;
+        }
+        .card:hover .card-icon { opacity: 0.2; }
+
+        .card-footer {
+            background: #fdfdfd;
+            padding: 15px 25px;
+            border-top: 1px solid #f0f0f0;
+            font-size: 0.85em;
+            color: #666;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-footer i { color: var(--primary-color); }
+
+        /* Category Specific Styles */
+        .infra { border-top-color: var(--cat-infra); } .infra .card-title { color: var(--cat-infra); }
+        .manuf { border-top-color: var(--cat-manuf); } .manuf .card-title { color: var(--cat-manuf); }
+        .trade { border-top-color: var(--cat-trade); } .trade .card-title { color: var(--cat-trade); }
+        .finance { border-top-color: var(--cat-finance); } .finance .card-title { color: var(--cat-finance); }
+        .service { border-top-color: var(--cat-service); } .service .card-title { color: var(--cat-service); }
+        .it { border-top-color: var(--cat-it); } .it .card-title { color: var(--cat-it); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .controls { flex-direction: column; align-items: stretch; margin-top: 20px; }
+            .search-box input { width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Industry Atlas</h1>
+    <p class="subtitle">全32業界 構造図 & DX課題分析アーカイブ</p>
+</header>
+
+<div class="controls">
+    <div class="filter-group">
+        <button class="filter-btn active" data-filter="all">すべて</button>
+        <button class="filter-btn" data-filter="infra">インフラ</button>
+        <button class="filter-btn" data-filter="manuf">メーカー・建設</button>
+        <button class="filter-btn" data-filter="trade">商社・流通</button>
+        <button class="filter-btn" data-filter="finance">金融</button>
+        <button class="filter-btn" data-filter="service">サービス</button>
+        <button class="filter-btn" data-filter="it">IT・通信</button>
+    </div>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="業界名で検索...">
+    </div>
+</div>
+
+<div class="grid-container" id="gridContainer"></div>
+
+<script>
+    // 全32業界データ定義
+    const industries = [
+        // --- インフラ・エネルギー (Infra) ---
+        { name: "電力", cat: "infra", icon: "fa-bolt", url: "https://pag-five.vercel.app/" },
+        { name: "ガス業界", cat: "infra", icon: "fa-fire", url: "https://gas-chart-ten.vercel.app/" },
+        { name: "鉄道・航空", cat: "infra", icon: "fa-plane", url: "https://pages-two-kappa.vercel.app/" },
+        { name: "運輸・物流", cat: "infra", icon: "fa-truck", url: "https://eight-phi-75.vercel.app/" },
+
+        // --- メーカー・建設・一次産業 (Manufacturing) ---
+        { name: "自動車・輸送機器", cat: "manuf", icon: "fa-car", url: "https://car-woad-beta.vercel.app/" },
+        { name: "建設業界", cat: "manuf", icon: "fa-hard-hat", url: "https://chart-tan-five.vercel.app/" },
+        { name: "建設・住宅・インテリア", cat: "manuf", icon: "fa-home", url: "https://page-mdvl.vercel.app/" },
+        { name: "機械・プラント", cat: "manuf", icon: "fa-robot", url: "https://site-nswsora47-noriyukis-projects-2ab7ade2.vercel.app/" },
+        { name: "鉄鋼・金属・鉱業", cat: "manuf", icon: "fa-industry", url: "https://brainy-railway.surge.sh/" },
+        { name: "繊維・化学・薬品・化粧品", cat: "manuf", icon: "fa-flask", url: "https://my-html-site-gvcuy09ce-noriyukis-projects-2ab7ade2.vercel.app/" },
+        { name: "食品", cat: "manuf", icon: "fa-utensils", url: "https://food-kappa-neon.vercel.app/" },
+        { name: "農林", cat: "manuf", icon: "fa-leaf", url: "https://agriculture-pearl-theta.vercel.app/" },
+        { name: "水産", cat: "manuf", icon: "fa-fish", url: "https://fisheries-psi.vercel.app/" },
+        { name: "電子・電子機器", cat: "manuf", icon: "fa-microchip", url: "https://page-n2e1n765x-noriyukis-projects-2ab7ade2.vercel.app/" },
+        { name: "精密・医療機器", cat: "manuf", icon: "fa-microscope", url: "https://medical-equipment-fawn.vercel.app/" },
+        { name: "印刷・事務機器関連", cat: "manuf", icon: "fa-print", url: "https://printing-neon.vercel.app/" },
+        { name: "スポーツ・玩具", cat: "manuf", icon: "fa-futbol", url: "https://sport-seven-dun.vercel.app/" },
+
+        // --- 商社・小売 (Trade) ---
+        { name: "総合商社・専門商社", cat: "trade", icon: "fa-globe", url: "https://trading-company-phi.vercel.app/" },
+        { name: "百貨店・スーパー", cat: "trade", icon: "fa-shopping-cart", url: "https://silk-psi-30.vercel.app/" },
+        { name: "コンビニ・専門店", cat: "trade", icon: "fa-store-alt", url: "https://convenience-store-retail.vercel.app/" },
+
+        // --- 金融 (Finance) ---
+        { name: "銀行・証券・クレジット", cat: "finance", icon: "fa-university", url: "https://finance-ten-gamma-92.vercel.app/" },
+        { name: "信販・リース", cat: "finance", icon: "fa-file-invoice-dollar", url: "https://credit-lease.vercel.app/" },
+        { name: "生保・損保", cat: "finance", icon: "fa-shield-alt", url: "https://insurance-lime-kappa.vercel.app/" },
+
+        // --- サービス・不動産 (Service) ---
+        { name: "不動産業界", cat: "service", icon: "fa-building", url: "https://index-zeta-rouge.vercel.app/" },
+        { name: "人材サービス", cat: "service", icon: "fa-users", url: "https://people-mauve.vercel.app/" },
+        { name: "コンサルティング・シンクタンク・調査", cat: "service", icon: "fa-chart-pie", url: "https://researcher-pied.vercel.app/" },
+        { name: "ホテル・旅行・アミューズメント・レジャー", cat: "service", icon: "fa-suitcase", url: "https://travel-hazel-eta.vercel.app/" },
+        { name: "医療・福祉", cat: "service", icon: "fa-hand-holding-heart", url: "https://medical-welfare.vercel.app/" },
+        { name: "放送・新聞", cat: "service", icon: "fa-newspaper", url: "https://broadcast-ivory.vercel.app/" },
+        { name: "出版・広告", cat: "service", icon: "fa-ad", url: "https://ad-theta-blue.vercel.app/" },
+        { name: "公社・団体", cat: "service", icon: "fa-landmark", url: "https://public-five-gold.vercel.app/" },
+
+        // --- IT・通信 (IT) ---
+        { name: "ソフトウェア・インターネット・通信", cat: "it", icon: "fa-laptop-code", url: "https://software-kappa-virid.vercel.app/" }
+    ];
+
+    const grid = document.getElementById('gridContainer');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const searchInput = document.getElementById('searchInput');
+
+    // レンダリング関数
+    function render(data) {
+        grid.innerHTML = '';
+        data.forEach(item => {
+            const card = document.createElement('a');
+            card.href = item.url;
+            card.target = "_blank";
+            card.rel = "noopener noreferrer";
+            card.className = `card ${item.cat}`;
+            
+            card.innerHTML = `
+                <div class="card-body">
+                    <i class="fas ${item.icon} card-icon"></i>
+                    <div class="card-category">${getCatName(item.cat)}</div>
+                    <div class="card-title">${item.name}</div>
+                </div>
+                <div class="card-footer">
+                    構造図を見る <i class="fas fa-arrow-right"></i>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    // カテゴリ名変換
+    function getCatName(cat) {
+        const map = {
+            infra: 'インフラ・エネルギー',
+            manuf: 'メーカー・建設・一次産業',
+            trade: '商社・小売・流通',
+            finance: '金融・保険',
+            service: 'サービス・不動産・マスコミ',
+            it: 'IT・通信'
+        };
+        return map[cat] || cat;
+    }
+
+    // 初期表示
+    render(industries);
+
+    // フィルタリング機能
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelector('.filter-btn.active').classList.remove('active');
+            btn.classList.add('active');
+            filterItems();
+        });
+    });
+
+    // 検索機能
+    searchInput.addEventListener('input', filterItems);
+
+    function filterItems() {
+        const cat = document.querySelector('.filter-btn.active').dataset.filter;
+        const term = searchInput.value.toLowerCase();
+        
+        const filtered = industries.filter(item => {
+            const matchCat = cat === 'all' || item.cat === cat;
+            const matchTerm = item.name.toLowerCase().includes(term);
+            return matchCat && matchTerm;
+        });
+        render(filtered);
+    }
+</script>
+
+</body>
+</html>
